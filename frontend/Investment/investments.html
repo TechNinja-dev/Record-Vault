@@ -1,0 +1,652 @@
+<!-- Investment/investments.html -->
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Record Vault — Investments</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+
+  <script>
+    (function () {
+      const stored = localStorage.getItem('theme');
+      const dark = stored
+        ? stored === 'dark'
+        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (dark) document.documentElement.classList.add('dark');
+    })();
+  </script>
+</head>
+
+<body
+  data-page="investments"
+  class="min-h-screen bg-slate-50 text-slate-900 antialiased
+         dark:bg-slate-950 dark:text-slate-100"
+>
+
+  <!-- ── Navbar ─────────────────────────────────────────── -->
+  <div id="navbar"></div>
+
+  <!-- ── Main ───────────────────────────────────────────── -->
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+
+    <!-- ── Page heading ───────────────────────────────── -->
+    <div class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Investments</h1>
+        <p id="page-subtitle" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Track your SIPs, mutual funds, stocks & more
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <button
+          id="open-add-panel"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5
+                 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500
+                 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2
+                 dark:focus-visible:ring-offset-slate-950"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add Investment
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Summary cards ───────────────────────────────── -->
+    <section class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm
+                  dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Invested</p>
+        <p id="stat-total-invested" class="mt-2 text-xl font-bold sm:text-2xl text-indigo-600 dark:text-indigo-400">₹0</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm
+                  dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Active Investments</p>
+        <p id="stat-inv-count" class="mt-2 text-xl font-bold sm:text-2xl text-slate-900 dark:text-white">0</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm
+                  dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">This Month</p>
+        <p id="stat-this-month" class="mt-2 text-xl font-bold sm:text-2xl text-emerald-600 dark:text-emerald-400">₹0</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm
+                  dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Avg / Investment</p>
+        <p id="stat-avg-inv" class="mt-2 text-xl font-bold sm:text-2xl text-slate-900 dark:text-white">₹0</p>
+      </div>
+    </section>
+
+    <!-- ── Filters ─────────────────────────────────────── -->
+    <section class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <!-- Search -->
+      <div class="relative flex-1">
+        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3
+                     text-slate-400">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </span>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search investments…"
+          class="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm
+                 text-slate-900 placeholder-slate-400 shadow-sm transition
+                 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20
+                 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100
+                 dark:placeholder-slate-500"
+        />
+      </div>
+
+      <!-- Category filter pills -->
+      <div id="category-pills" class="flex flex-wrap items-center gap-1.5">
+        <button data-cat="All"
+          class="cat-pill rounded-full px-3 py-1.5 text-xs font-semibold transition
+                 bg-indigo-600 text-white">
+          All
+        </button>
+        <button data-cat="SIP"
+          class="cat-pill rounded-full px-3 py-1.5 text-xs font-semibold transition
+                 bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700
+                 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400">
+          SIP
+        </button>
+        <button data-cat="Mutual Fund"
+          class="cat-pill rounded-full px-3 py-1.5 text-xs font-semibold transition
+                 bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700
+                 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400">
+          Mutual Fund
+        </button>
+        <button data-cat="Stocks"
+          class="cat-pill rounded-full px-3 py-1.5 text-xs font-semibold transition
+                 bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700
+                 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400">
+          Stocks
+        </button>
+        <button data-cat="Fixed Deposit"
+          class="cat-pill rounded-full px-3 py-1.5 text-xs font-semibold transition
+                 bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700
+                 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400">
+          FD
+        </button>
+        <button data-cat="Gold"
+          class="cat-pill rounded-full px-3 py-1.5 text-xs font-semibold transition
+                 bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700
+                 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400">
+          Gold
+        </button>
+        <button data-cat="Crypto"
+          class="cat-pill rounded-full px-3 py-1.5 text-xs font-semibold transition
+                 bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700
+                 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400">
+          Crypto
+        </button>
+        <button data-cat="PPF / NPS"
+          class="cat-pill rounded-full px-3 py-1.5 text-xs font-semibold transition
+                 bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700
+                 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400">
+          PPF/NPS
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Category Breakdown Chart ──────────────────── -->
+    <section id="breakdown-section" class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 hidden">
+      <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4">Investment Breakdown by Category</h2>
+      <div id="breakdown-bars" class="space-y-3"></div>
+    </section>
+
+    <!-- ── Investment list ─────────────────────────────── -->
+    <section class="rounded-2xl border border-slate-200 bg-white shadow-sm
+                    dark:border-slate-800 dark:bg-slate-900">
+      <ul id="investment-list" class="divide-y divide-slate-100 dark:divide-slate-800">
+        <!-- Populated by JS -->
+      </ul>
+
+      <!-- Empty state -->
+      <div id="empty-state" class="hidden px-6 py-16 text-center">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full
+                    bg-indigo-50 text-3xl dark:bg-indigo-500/10">📈</div>
+        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">No investments yet</p>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          Add an investment from the Transactions page using SIP, Mutual Fund, Stocks or other investment categories.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Add Investment Side Panel ───────────────────── -->
+  <div id="add-panel-backdrop"
+       class="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm transition-opacity hidden"></div>
+  <aside id="add-panel"
+         class="fixed inset-y-0 right-0 z-50 w-full max-w-md translate-x-full transform overflow-y-auto
+                bg-white shadow-2xl transition-transform duration-300 ease-in-out
+                dark:bg-slate-900 hidden">
+    <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+      <h2 class="text-lg font-bold tracking-tight">Add Investment</h2>
+      <button id="close-panel" type="button"
+              class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600
+                     dark:hover:bg-slate-800 dark:hover:text-slate-200">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <form id="add-investment-form" class="space-y-5 px-6 py-5">
+      <!-- Amount -->
+      <div>
+        <label for="inv-amount" class="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">Amount (₹)</label>
+        <input id="inv-amount" name="amount" type="number" min="1" step="0.01" required
+               placeholder="10,000"
+               class="w-full rounded-lg border border-slate-200 bg-white py-2.5 px-3 text-sm
+                      text-slate-900 shadow-sm transition
+                      focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20
+                      dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100
+                      dark:placeholder-slate-500" />
+      </div>
+
+      <!-- Category -->
+      <div>
+        <label for="inv-category" class="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">Category</label>
+        <select id="inv-category" name="category"
+                class="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-3 pr-8 text-sm
+                       text-slate-900 shadow-sm transition
+                       focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20
+                       dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+          <option>SIP</option>
+          <option>Mutual Fund</option>
+          <option>Stocks</option>
+          <option>Fixed Deposit</option>
+          <option>Gold</option>
+          <option>Crypto</option>
+          <option>PPF / NPS</option>
+          <option>Other Investment</option>
+        </select>
+      </div>
+
+      <!-- Date -->
+      <div>
+        <label for="inv-date" class="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">Date</label>
+        <input id="inv-date" name="date" type="date" required
+               class="w-full rounded-lg border border-slate-200 bg-white py-2.5 px-3 text-sm
+                      text-slate-900 shadow-sm transition
+                      focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20
+                      dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100
+                      dark:[color-scheme:dark]" />
+      </div>
+
+      <!-- Note -->
+      <div>
+        <label for="inv-note" class="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">
+          Note <span class="text-slate-400">(optional)</span>
+        </label>
+        <input id="inv-note" name="note" type="text" placeholder="e.g. Axis Bluechip SIP"
+               class="w-full rounded-lg border border-slate-200 bg-white py-2.5 px-3 text-sm
+                      text-slate-900 shadow-sm transition
+                      focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20
+                      dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100
+                      dark:placeholder-slate-500" />
+      </div>
+
+      <!-- Submit -->
+      <button type="submit"
+              class="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm
+                     transition hover:bg-indigo-500
+                     focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2
+                     dark:focus-visible:ring-offset-slate-900">
+        Save Investment
+      </button>
+    </form>
+  </aside>
+
+  <!-- ── Footer ───────────────────────────────────────── -->
+  <footer class="mt-8 border-t border-slate-200 py-4 text-center text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">
+    Record Vault · Personal transaction manager
+  </footer>
+
+  <!-- ── Scripts ──────────────────────────────────────── -->
+  <script src="../Navbar/store.js"></script>
+  <script src="../Navbar/navbar.js"></script>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:8000';
+
+    // ── Investment categories ───────────────────────
+    const INVESTMENT_CATEGORIES = [
+      'SIP', 'Mutual Fund', 'Stocks', 'Fixed Deposit',
+      'Gold', 'Crypto', 'PPF / NPS', 'Other Investment'
+    ];
+
+    function isInvestment(category) {
+      return INVESTMENT_CATEGORIES.includes(category);
+    }
+
+    // ── Category meta (icons + colors) ──────────────
+    function getCategoryMeta(category) {
+      const map = {
+        'SIP': { icon: '📊', bg: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-400', bar: '#06b6d4' },
+        'Mutual Fund': { icon: '📈', bg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400', bar: '#3b82f6' },
+        'Stocks': { icon: '📉', bg: 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400', bar: '#22c55e' },
+        'Fixed Deposit': { icon: '🏦', bg: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400', bar: '#8b5cf6' },
+        'Gold': { icon: '🥇', bg: 'bg-yellow-50 text-yellow-600 dark:bg-yellow-500/10 dark:text-yellow-400', bar: '#eab308' },
+        'Crypto': { icon: '₿', bg: 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400', bar: '#f97316' },
+        'PPF / NPS': { icon: '🏛️', bg: 'bg-lime-50 text-lime-600 dark:bg-lime-500/10 dark:text-lime-400', bar: '#84cc16' },
+        'Other Investment': { icon: '💎', bg: 'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400', bar: '#d946ef' }
+      };
+      return map[category] || { icon: '💎', bg: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', bar: '#94a3b8' };
+    }
+
+    // ── Format currency ─────────────────────────────
+    function formatCurrency(amount) {
+      return '₹' + Number(amount || 0).toLocaleString('en-IN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // ── State ───────────────────────────────────────
+    let allInvestments = [];
+    let activeCategoryFilter = 'All';
+    let searchQuery = '';
+
+    // ── Auth helper ─────────────────────────────────
+    function getAuth() {
+      try {
+        return JSON.parse(localStorage.getItem('auth') || 'null');
+      } catch (_) { return null; }
+    }
+
+    // ── Fetch investments ───────────────────────────
+    async function fetchInvestments() {
+      const auth = getAuth();
+      if (!auth || !auth.uid) {
+        document.getElementById('page-subtitle').textContent = 'Login to track your investments';
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/tran/investments?uid=${auth.uid}`);
+        const json = await res.json();
+        allInvestments = json.data || [];
+        allInvestments.sort((a, b) => {
+          const dA = a.date || (a.created_at ? a.created_at.split('T')[0] : '');
+          const dB = b.date || (b.created_at ? b.created_at.split('T')[0] : '');
+          return dB.localeCompare(dA);
+        });
+
+        document.getElementById('page-subtitle').textContent =
+          `${allInvestments.length} investment record${allInvestments.length !== 1 ? 's' : ''} found`;
+        renderInvestments();
+        updateStats();
+        renderBreakdown();
+      } catch (err) {
+        console.error('Error fetching investments:', err);
+        document.getElementById('page-subtitle').textContent = 'Failed to load investments';
+      }
+    }
+
+    // ── Render list ─────────────────────────────────
+    function renderInvestments() {
+      const listEl = document.getElementById('investment-list');
+      const emptyEl = document.getElementById('empty-state');
+      const q = searchQuery.toLowerCase().trim();
+
+      let filtered = [...allInvestments];
+
+      // Category filter
+      if (activeCategoryFilter !== 'All') {
+        filtered = filtered.filter(t => t.category === activeCategoryFilter);
+      }
+
+      // Search filter
+      if (q) {
+        filtered = filtered.filter(t =>
+          (t.note && t.note.toLowerCase().includes(q)) ||
+          (t.category && t.category.toLowerCase().includes(q)) ||
+          String(t.amount).includes(q)
+        );
+      }
+
+      if (!filtered.length) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = filtered.map(t => {
+        const meta = getCategoryMeta(t.category);
+        const amt = Number(t.amount || 0);
+        const displayTitle = t.note || t.category;
+        const displayDate = t.timestamp || t.date || 'Recent';
+        return `
+          <li class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-lg ${meta.bg}">
+                ${meta.icon}
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">${displayTitle}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${t.category} · ${displayDate}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                −₹${amt.toLocaleString('en-IN')}
+              </span>
+              <button data-delete-id="${t.id}" title="Delete"
+                      class="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500
+                             dark:hover:bg-red-500/10 dark:hover:text-red-400 transition">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          </li>`;
+      }).join('');
+    }
+
+    // ── Update stats ────────────────────────────────
+    function updateStats() {
+      const total = allInvestments.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const count = allInvestments.length;
+      const avg = count ? total / count : 0;
+
+      // This month
+      const now = new Date();
+      const thisMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const thisMonthTotal = allInvestments
+        .filter(t => {
+          const d = t.date || (t.created_at ? t.created_at.split('T')[0] : '');
+          return d.startsWith(thisMonthStr);
+        })
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      document.getElementById('stat-total-invested').textContent = formatCurrency(total);
+      document.getElementById('stat-inv-count').textContent = String(count);
+      document.getElementById('stat-this-month').textContent = formatCurrency(thisMonthTotal);
+      document.getElementById('stat-avg-inv').textContent = formatCurrency(avg);
+    }
+
+    // ── Render breakdown bars ───────────────────────
+    function renderBreakdown() {
+      const section = document.getElementById('breakdown-section');
+      const barsEl = document.getElementById('breakdown-bars');
+
+      if (!allInvestments.length) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      const totals = {};
+      let grandTotal = 0;
+      allInvestments.forEach(t => {
+        const cat = t.category || 'Other Investment';
+        const amt = Number(t.amount || 0);
+        totals[cat] = (totals[cat] || 0) + amt;
+        grandTotal += amt;
+      });
+
+      const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+
+      barsEl.innerHTML = sorted.map(([cat, amt]) => {
+        const meta = getCategoryMeta(cat);
+        const pct = grandTotal > 0 ? ((amt / grandTotal) * 100).toFixed(1) : 0;
+        return `
+          <div class="flex items-center gap-3">
+            <span class="w-24 shrink-0 text-xs font-medium text-slate-600 dark:text-slate-400 truncate">${cat}</span>
+            <div class="flex-1 h-5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500"
+                   style="width: ${pct}%; background: ${meta.bar};"></div>
+            </div>
+            <span class="w-20 shrink-0 text-right text-xs font-semibold text-slate-700 dark:text-slate-300">
+              ${formatCurrency(amt)} <span class="text-slate-400">(${pct}%)</span>
+            </span>
+          </div>`;
+      }).join('');
+
+      section.classList.remove('hidden');
+    }
+
+    // ── Delete investment ────────────────────────────
+    async function deleteInvestment(txId) {
+      if (!confirm('Delete this investment record?')) return;
+      try {
+        const res = await fetch(`${API_BASE}/tran/delete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: txId })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          allInvestments = allInvestments.filter(t => t.id !== txId);
+          renderInvestments();
+          updateStats();
+          renderBreakdown();
+          showToast('Investment deleted');
+        }
+      } catch (err) {
+        console.error('Delete failed:', err);
+      }
+    }
+
+    // ── Add investment (save as transaction with investment category) ──
+    async function addInvestment(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const amount = parseFloat(fd.get('amount'));
+      const category = fd.get('category') || 'SIP';
+      const note = fd.get('note') || '';
+      const date = fd.get('date');
+
+      if (!amount || amount <= 0) { alert('Enter a valid amount'); return; }
+      if (!date) { alert('Select a date'); return; }
+
+      const auth = getAuth();
+      if (!auth || !auth.uid) { alert('Please login first'); return; }
+
+      const now = new Date();
+      const timestamp = now.toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      });
+
+      const payload = {
+        uid: auth.uid,
+        type: 'expense',
+        amount,
+        category,
+        note: note || `${category} investment`,
+        date,
+        timestamp,
+        wallet_type: 'UPI'
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/tran/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          closePanel();
+          e.target.reset();
+          setDefaultDate();
+          showToast('Investment added successfully!');
+          fetchInvestments();
+        } else {
+          alert('Failed: ' + (json.message || 'Unknown error'));
+        }
+      } catch (err) {
+        console.error('Add failed:', err);
+        alert('Network error');
+      }
+    }
+
+    // ── Toast notification ──────────────────────────
+    function showToast(msg) {
+      const toast = document.createElement('div');
+      toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] rounded-xl bg-slate-900 px-5 py-3
+                         text-sm font-medium text-white shadow-lg dark:bg-slate-100 dark:text-slate-900
+                         transition-all duration-300 opacity-0 translate-y-2`;
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    // ── Side panel controls ─────────────────────────
+    const panel = document.getElementById('add-panel');
+    const backdrop = document.getElementById('add-panel-backdrop');
+
+    function openPanel() {
+      panel.classList.remove('hidden');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        panel.classList.remove('translate-x-full');
+      });
+    }
+
+    function closePanel() {
+      panel.classList.add('translate-x-full');
+      setTimeout(() => {
+        panel.classList.add('hidden');
+        backdrop.classList.add('hidden');
+      }, 300);
+    }
+
+    function setDefaultDate() {
+      const dateInput = document.getElementById('inv-date');
+      if (dateInput) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+      }
+    }
+
+    // ── Event listeners ─────────────────────────────
+    document.getElementById('open-add-panel').addEventListener('click', openPanel);
+    document.getElementById('close-panel').addEventListener('click', closePanel);
+    backdrop.addEventListener('click', closePanel);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.classList.contains('hidden')) closePanel();
+    });
+
+    document.getElementById('add-investment-form').addEventListener('submit', addInvestment);
+
+    // Search
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderInvestments();
+    });
+
+    // Category pills
+    document.querySelectorAll('.cat-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeCategoryFilter = btn.dataset.cat;
+        document.querySelectorAll('.cat-pill').forEach(b => {
+          b.className = b.className
+            .replace('bg-indigo-600 text-white', '')
+            .replace('bg-slate-100 text-slate-700', '')
+            .replace('dark:bg-slate-800 dark:text-slate-300', '');
+          if (b.dataset.cat === activeCategoryFilter) {
+            b.classList.add('bg-indigo-600', 'text-white');
+          } else {
+            b.classList.add('bg-slate-100', 'text-slate-700', 'dark:bg-slate-800', 'dark:text-slate-300');
+          }
+        });
+        renderInvestments();
+      });
+    });
+
+    // Delete handler (delegated)
+    document.getElementById('investment-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete-id]');
+      if (btn) deleteInvestment(btn.dataset.deleteId);
+    });
+
+    // ── Init ────────────────────────────────────────
+    setDefaultDate();
+    fetchInvestments();
+  </script>
+
+</body>
+</html>

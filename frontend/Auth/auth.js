@@ -101,7 +101,17 @@ async function handleAuthenticatedUser(user) {
       photoURL: backendUserData?.picture || user.photoURL || ''
     };
 
+    try {
+      localStorage.removeItem('user_profile_custom');
+      localStorage.removeItem('rv_transactions');
+      localStorage.removeItem('rv_current_month_outflow');
+    } catch (_) {}
+
     localStorage.setItem('auth', JSON.stringify(authSession));
+    window.dispatchEvent(new CustomEvent('auth-changed', { detail: authSession }));
+    if (window.RVNavbar && window.RVNavbar.updateAuth) {
+      window.RVNavbar.updateAuth();
+    }
     console.log('User session saved in localStorage.');
 
     if (backendUserData && backendUserData.needs_password) {
@@ -341,7 +351,16 @@ function initFormPlaceholders() {
             email: res.data.email || data.email,
             photoURL: res.data.picture || ''
           };
+          try {
+            localStorage.removeItem('user_profile_custom');
+            localStorage.removeItem('rv_transactions');
+            localStorage.removeItem('rv_current_month_outflow');
+          } catch (_) {}
           localStorage.setItem('auth', JSON.stringify(authSession));
+          window.dispatchEvent(new CustomEvent('auth-changed', { detail: authSession }));
+          if (window.RVNavbar && window.RVNavbar.updateAuth) {
+            window.RVNavbar.updateAuth();
+          }
           console.log('Login successful, redirecting to Home...');
           window.location.href = '../Home/home.html';
         } else {
@@ -417,7 +436,16 @@ function initFormPlaceholders() {
             email: res.data.email || data.email,
             photoURL: res.data.picture || ''
           };
+          try {
+            localStorage.removeItem('user_profile_custom');
+            localStorage.removeItem('rv_transactions');
+            localStorage.removeItem('rv_current_month_outflow');
+          } catch (_) {}
           localStorage.setItem('auth', JSON.stringify(authSession));
+          window.dispatchEvent(new CustomEvent('auth-changed', { detail: authSession }));
+          if (window.RVNavbar && window.RVNavbar.updateAuth) {
+            window.RVNavbar.updateAuth();
+          }
           console.log('Registration successful, redirecting to Home...');
           window.location.href = '../Home/home.html';
         } else {

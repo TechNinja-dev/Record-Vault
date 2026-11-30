@@ -20,6 +20,9 @@
       if (dark) document.documentElement.classList.add('dark');
     })();
   </script>
+  <!-- jsPDF & AutoTable for client-side standard PDF statement export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head>
 
 <body
@@ -42,20 +45,37 @@
           Loading month overview…
         </p>
       </div>
-      <button
-        id="open-add-panel"
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5
-               text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500
-               focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2
-               dark:focus-visible:ring-offset-slate-950"
-      >
-        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-             stroke="currentColor" stroke-width="2.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-        </svg>
-        Add Transaction
-      </button>
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <button
+          id="btn-export-pdf"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5
+                 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-300
+                 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2
+                 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-indigo-400 dark:hover:border-slate-700"
+          title="Export monthly transaction statement with tax liability to PDF"
+        >
+          <svg class="h-4 w-4 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Export Statement
+        </button>
+
+        <button
+          id="open-add-panel"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5
+                 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500
+                 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2
+                 dark:focus-visible:ring-offset-slate-950"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add Transaction
+        </button>
+      </div>
     </div>
 
     <!-- ── Summary cards ───────────────────────────────── -->
@@ -343,8 +363,36 @@
           <option>Entertainment</option>
           <option>Health</option>
           <option>Salary</option>
+          <optgroup label="── Investments ──">
+            <option>SIP</option>
+            <option>Mutual Fund</option>
+            <option>Stocks</option>
+            <option>Fixed Deposit</option>
+            <option>Gold</option>
+            <option>Crypto</option>
+            <option>PPF / NPS</option>
+            <option>Other Investment</option>
+          </optgroup>
           <option>Other</option>
         </select>
+      </div>
+
+      <!-- Date -->
+      <div>
+        <label for="tx-date" class="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">
+          Date
+        </label>
+        <input
+          id="tx-date"
+          name="date"
+          type="date"
+          required
+          class="w-full rounded-lg border border-slate-200 bg-white py-2.5 px-3 text-sm
+                 text-slate-900 shadow-sm transition
+                 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20
+                 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100
+                 dark:[color-scheme:dark]"
+        />
       </div>
 
       <!-- Note -->
@@ -423,18 +471,9 @@
     const currentMonthNum = String(now.getMonth() + 1).padStart(2, '0');
     const defaultMonthKey = `${currentYear}-${currentMonthNum}`;
 
-    // Fallback dummy records if server is not yet running
-    const INITIAL_DUMMY_RECORDS = [
-      { id: "tx-1", type: "expense", amount: 240.0, category: "Food & Dining", note: "Lunch at cafe", date: `${defaultMonthKey}-15`, timestamp: `15 ${now.toLocaleString('en-US', { month: 'short' })} ${currentYear}, 12:30 PM`, created_at: `${defaultMonthKey}-15T12:30:00` },
-      { id: "tx-2", type: "income", amount: 45000.0, category: "Salary", note: "Monthly salary credit", date: `${defaultMonthKey}-01`, timestamp: `01 ${now.toLocaleString('en-US', { month: 'short' })} ${currentYear}, 09:00 AM`, created_at: `${defaultMonthKey}-01T09:00:00` },
-      { id: "tx-3", type: "expense", amount: 1200.0, category: "Transport", note: "Fuel & Metro recharge", date: `${defaultMonthKey}-12`, timestamp: `12 ${now.toLocaleString('en-US', { month: 'short' })} ${currentYear}, 06:15 PM`, created_at: `${defaultMonthKey}-12T18:15:00` },
-      { id: "tx-4", type: "expense", amount: 2500.0, category: "Shopping", note: "Groceries & household supplies", date: "2026-10-20", timestamp: "20 Oct 2026, 04:45 PM", created_at: "2026-10-20T16:45:00" },
-      { id: "tx-5", type: "expense", amount: 899.0, category: "Bills & Utilities", note: "Broadband internet bill", date: "2026-10-21", timestamp: "21 Oct 2026, 11:00 AM", created_at: "2026-10-21T11:00:00" }
-    ];
-
     // State
     let selectedMonth = defaultMonthKey; // Defaults to current month
-    let allTransactions = []; // Raw records from backend / fallback
+    let allTransactions = []; // Raw records from backend
     let transactions = []; // Records filtered for the active month
     let currentFilter = 'all'; // 'all' | 'income' | 'expense'
     let searchQuery = '';
@@ -580,6 +619,12 @@
         hour: '2-digit', minute: '2-digit'
       });
 
+      // Default the date picker to today
+      const dateInput = document.getElementById('tx-date');
+      if (dateInput && !dateInput.value) {
+        dateInput.value = now.toISOString().split('T')[0];
+      }
+
       setTimeout(() => document.getElementById('amount')?.focus(), 50);
     }
 
@@ -610,6 +655,14 @@
         'Entertainment': { icon: '🎬', bg: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400' },
         'Health': { icon: '🩺', bg: 'bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400' },
         'Salary': { icon: '💰', bg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' },
+        'SIP': { icon: '📊', bg: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-400' },
+        'Mutual Fund': { icon: '📈', bg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400' },
+        'Stocks': { icon: '📉', bg: 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400' },
+        'Fixed Deposit': { icon: '🏦', bg: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400' },
+        'Gold': { icon: '🥇', bg: 'bg-yellow-50 text-yellow-600 dark:bg-yellow-500/10 dark:text-yellow-400' },
+        'Crypto': { icon: '₿', bg: 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400' },
+        'PPF / NPS': { icon: '🏛️', bg: 'bg-lime-50 text-lime-600 dark:bg-lime-500/10 dark:text-lime-400' },
+        'Other Investment': { icon: '💎', bg: 'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400' },
         'Other': { icon: '📦', bg: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
       };
       return map[category] || (type === 'income'
@@ -763,10 +816,7 @@
         console.warn('Backend server not reachable at ' + API_BASE_URL + ', using local fallback records:', err);
       }
 
-      // Fallback if server is not yet running or returns empty during local demo
-      if (!allTransactions.length) {
-        allTransactions = [...INITIAL_DUMMY_RECORDS];
-      }
+      // No fallback — show empty state if backend is unreachable
       filterAndRender();
     }
 
@@ -775,7 +825,7 @@
       const auth = JSON.parse(localStorage.getItem('auth') || 'null');
       const uid = auth ? auth.uid : 'usr-101';
       const now = new Date();
-      const dateStr = now.toISOString().split('T')[0];
+      const dateStr = payload.date || now.toISOString().split('T')[0];
 
       const fullPayload = {
         uid: uid,
@@ -848,13 +898,14 @@
       const amount = parseFloat(fd.get('amount'));
       const category = fd.get('category') || 'Other';
       const note = fd.get('note') || '';
+      const date = fd.get('date') || new Date().toISOString().split('T')[0];
 
       if (isNaN(amount) || amount <= 0) {
         alert('Please enter a valid positive transaction amount.');
         return;
       }
 
-      const payload = { type, amount, category, note };
+      const payload = { type, amount, category, note, date };
       closePanel();
       await addTransaction(payload);
     });
@@ -881,6 +932,500 @@
       searchQuery = e.target.value;
       render();
     });
+
+    // ==========================================
+    // ADVANCE TAX CALCULATION ENGINE
+    // ==========================================
+    function calculateAdvanceTax(grossIncome, regime) {
+      const gross = Math.max(0, Number(grossIncome) || 0);
+      const isNewRegime = !regime || regime.includes('New') || regime.includes('115BAC');
+      const standardDeduction = isNewRegime ? 75000 : 50000;
+      const netTaxableIncome = Math.max(0, gross - standardDeduction);
+
+      let baseTax = 0;
+      if (isNewRegime) {
+        if (netTaxableIncome <= 700000) {
+          baseTax = 0;
+        } else {
+          let rem = netTaxableIncome - 300000;
+          const s1 = Math.min(Math.max(0, rem), 400000); baseTax += s1 * 0.05; rem -= s1;
+          const s2 = Math.min(Math.max(0, rem), 300000); baseTax += s2 * 0.10; rem -= s2;
+          const s3 = Math.min(Math.max(0, rem), 200000); baseTax += s3 * 0.15; rem -= s3;
+          const s4 = Math.min(Math.max(0, rem), 300000); baseTax += s4 * 0.20; rem -= s4;
+          if (rem > 0) baseTax += rem * 0.30;
+        }
+      } else {
+        if (netTaxableIncome <= 500000) {
+          baseTax = 0;
+        } else {
+          let rem = netTaxableIncome - 250000;
+          const s1 = Math.min(Math.max(0, rem), 250000); baseTax += s1 * 0.05; rem -= s1;
+          const s2 = Math.min(Math.max(0, rem), 500000); baseTax += s2 * 0.20; rem -= s2;
+          if (rem > 0) baseTax += rem * 0.30;
+        }
+      }
+
+      const cess = Math.round(baseTax * 0.04);
+      const estimatedTotalTax = Math.round(baseTax + cess);
+      const tdsCredits = estimatedTotalTax > 0 ? Math.round(estimatedTotalTax * 0.45) : 0;
+      const netAdvanceTaxPayable = Math.max(0, estimatedTotalTax - tdsCredits);
+
+      return {
+        gross_taxable_income: gross,
+        standard_deduction: standardDeduction,
+        net_taxable_income: netTaxableIncome,
+        estimated_total_tax: estimatedTotalTax,
+        tds_credits_deducted: tdsCredits,
+        net_advance_tax_payable: netAdvanceTaxPayable
+      };
+    }
+
+    // ==========================================
+    // EXPORT MONTHLY TRANSACTION STATEMENT (PDF)
+    // ==========================================
+    async function getUserProfileData() {
+      const auth = JSON.parse(localStorage.getItem('auth') || 'null') || {};
+      let custom = null;
+      try {
+        const key = `user_profile_custom_${auth.uid || auth.email}`;
+        custom = JSON.parse(localStorage.getItem(key) || 'null');
+      } catch (_) {}
+
+      let profile = {
+        name: (custom && custom.name) || auth.name || (auth.email ? auth.email.split('@')[0] : 'Valued User'),
+        email: auth.email || (custom && custom.email) || 'Not set',
+        phone: (custom && custom.phone) || '+91 Not Set',
+        pan_number: (custom && custom.pan_number) || 'Not set',
+        tax_regime: (custom && custom.tax_regime) || 'New Tax Regime (Section 115BAC)',
+        monthly_income: Number((custom && custom.monthly_income != null) ? custom.monthly_income : 0),
+        annual_income: Number((custom && custom.annual_income != null && custom.annual_income > 0) ? custom.annual_income : 0)
+      };
+
+      if (auth && auth.uid) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/profile/?uid=${encodeURIComponent(auth.uid)}`);
+          if (res.ok) {
+            const r = await res.json();
+            if (r && r.data) {
+              const d = r.data;
+              profile.name = d.name || profile.name;
+              profile.email = d.email || profile.email;
+              profile.phone = d.phone || profile.phone;
+              profile.pan_number = d.pan_number || profile.pan_number;
+              profile.tax_regime = d.tax_regime || profile.tax_regime;
+              if (d.monthly_income) profile.monthly_income = Number(d.monthly_income);
+              if (d.annual_income) profile.annual_income = Number(d.annual_income);
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (profile.annual_income <= 0 && profile.monthly_income > 0) {
+        profile.annual_income = profile.monthly_income * 12;
+      }
+      return profile;
+    }
+
+    async function exportStatementPDF() {
+      const exportBtn = document.getElementById('btn-export-pdf');
+      const origHtml = exportBtn ? exportBtn.innerHTML : '';
+      if (exportBtn) {
+        exportBtn.disabled = true;
+        exportBtn.innerHTML = `
+          <svg class="animate-spin h-4 w-4 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Exporting...
+        `;
+      }
+
+      try {
+        const list = (selectedMonth && selectedMonth !== 'all')
+          ? allTransactions.filter(t => {
+              const d = t.date || (t.created_at ? t.created_at.split('T')[0] : '');
+              return d.startsWith(selectedMonth);
+            })
+          : [...allTransactions];
+
+        let periodTitle = "All Recorded Months";
+        let periodDates = "Full Transaction History";
+        let fileSuffix = "All_Time";
+        if (selectedMonth && selectedMonth !== 'all') {
+          const [yr, mo] = selectedMonth.split('-').map(Number);
+          const d = new Date(yr, mo - 1, 1);
+          const mName = d.toLocaleString('en-US', { month: 'long' });
+          const lastDay = new Date(yr, mo, 0).getDate();
+          periodTitle = `${mName} ${yr}`;
+          periodDates = `01 ${mName.substring(0,3)} ${yr} to ${lastDay} ${mName.substring(0,3)} ${yr}`;
+          fileSuffix = `${mName}_${yr}`;
+        }
+
+        const profile = await getUserProfileData();
+        const tax = calculateAdvanceTax(profile.annual_income, profile.tax_regime);
+
+        let totalInflow = 0;
+        let totalOutflow = 0;
+        list.forEach(t => {
+          const amt = Number(t.amount || 0);
+          if (String(t.type || '').toLowerCase() === 'income') totalInflow += amt;
+          else totalOutflow += amt;
+        });
+        const netCashflow = totalInflow - totalOutflow;
+
+        if (window.jspdf && window.jspdf.jsPDF) {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          const pageWidth = doc.internal.pageSize.getWidth();
+          const margin = 14;
+          const contentWidth = pageWidth - (margin * 2);
+
+          // Top Header Banner
+          doc.setFillColor(79, 70, 229);
+          doc.rect(margin, 12, contentWidth, 22, 'F');
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(15);
+          doc.text("RECORD VAULT", margin + 6, 21);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.text("MONTHLY TRANSACTION STATEMENT & STATUTORY ADVANCE TAX REPORT", margin + 6, 28);
+
+          doc.setFontSize(7.5);
+          const nowStr = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          doc.text(`Ref: RV-${Date.now().toString(36).toUpperCase()}`, pageWidth - margin - 6, 20, { align: 'right' });
+          doc.text(`Generated: ${nowStr}`, pageWidth - margin - 6, 27, { align: 'right' });
+
+          // Account Details & Statement Scope Box
+          let startY = 38;
+          const boxW = (contentWidth - 6) / 2;
+          const boxH = 34;
+
+          doc.setFillColor(248, 250, 252);
+          doc.setDrawColor(226, 232, 240);
+          doc.roundedRect(margin, startY, boxW, boxH, 2, 2, 'FD');
+
+          doc.setTextColor(79, 70, 229);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.text("ACCOUNT HOLDER DETAILS", margin + 4, startY + 6);
+
+          doc.setTextColor(30, 41, 59);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.text(profile.name, margin + 4, startY + 13);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.8);
+          doc.setTextColor(71, 85, 105);
+          doc.text(`Email: ${profile.email}`, margin + 4, startY + 19);
+          doc.text(`PAN: ${profile.pan_number}   |   Phone: ${profile.phone}`, margin + 4, startY + 25);
+          doc.text(`Member Status: Verified Active Member`, margin + 4, startY + 30);
+
+          const rX = margin + boxW + 6;
+          doc.roundedRect(rX, startY, boxW, boxH, 2, 2, 'FD');
+
+          doc.setTextColor(79, 70, 229);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.text("STATEMENT PERIOD & SCOPE", rX + 4, startY + 6);
+
+          doc.setTextColor(30, 41, 59);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.text(periodTitle, rX + 4, startY + 13);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.8);
+          doc.setTextColor(71, 85, 105);
+          doc.text(`Date Range: ${periodDates}`, rX + 4, startY + 19);
+          doc.text(`Currency: INR (Rs.)   |   Total Entries: ${list.length}`, rX + 4, startY + 25);
+          doc.text(`Regime: ${profile.tax_regime.includes('New') ? 'New Tax Regime (Sec 115BAC)' : 'Old Tax Regime'}`, rX + 4, startY + 30);
+
+          // Summary Cashflow Metric Cards
+          startY += boxH + 4;
+          const cardW = (contentWidth - 9) / 4;
+          const cardH = 17;
+
+          const metrics = [
+            { label: "TOTAL INFLOW", value: "+ Rs." + totalInflow.toLocaleString('en-IN', { minimumFractionDigits: 2 }), color: [16, 185, 129] },
+            { label: "TOTAL OUTFLOW", value: "- Rs." + totalOutflow.toLocaleString('en-IN', { minimumFractionDigits: 2 }), color: [239, 68, 68] },
+            { label: "NET SAVINGS", value: (netCashflow >= 0 ? "+ Rs." : "- Rs.") + Math.abs(netCashflow).toLocaleString('en-IN', { minimumFractionDigits: 2 }), color: [79, 70, 229] },
+            { label: "TRANSACTIONS", value: String(list.length), color: [30, 41, 59] }
+          ];
+
+          metrics.forEach((m, idx) => {
+            const cx = margin + (idx * (cardW + 3));
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(226, 232, 240);
+            doc.roundedRect(cx, startY, cardW, cardH, 1.5, 1.5, 'FD');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text(m.label, cx + 3.5, startY + 5.5);
+
+            doc.setFontSize(8.5);
+            doc.setTextColor(m.color[0], m.color[1], m.color[2]);
+            doc.text(m.value, cx + 3.5, startY + 12.5);
+          });
+
+          // Statutory Advance Tax Assessment Panel
+          startY += cardH + 4;
+          const taxBoxH = 34;
+          doc.setFillColor(240, 244, 255);
+          doc.setDrawColor(199, 210, 254);
+          doc.roundedRect(margin, startY, contentWidth, taxBoxH, 2, 2, 'FD');
+
+          doc.setTextColor(67, 56, 202);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.2);
+          doc.text("STATUTORY TAX ASSESSMENT & ADVANCE TAX COMPLIANCE (FY 2026-27)", margin + 4, startY + 5.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(71, 85, 105);
+
+          const col1 = margin + 4;
+          const col2 = margin + 52;
+          const col3 = margin + 100;
+
+          doc.text(`Gross Annual: Rs.${tax.gross_taxable_income.toLocaleString('en-IN')}`, col1, startY + 11.5);
+          doc.text(`Std Deduction: -Rs.${tax.standard_deduction.toLocaleString('en-IN')}`, col2, startY + 11.5);
+          doc.text(`Net Taxable: Rs.${tax.net_taxable_income.toLocaleString('en-IN')}`, col3, startY + 11.5);
+
+          doc.text(`Est. Tax + Cess: Rs.${tax.estimated_total_tax.toLocaleString('en-IN')}`, col1, startY + 17.5);
+
+          doc.setFont('helvetica', 'bold');
+          doc.text(`TDS Credits: -Rs.${tax.tds_credits_deducted.toLocaleString('en-IN')}`, col2, startY + 17.5);
+
+          const netAdv = tax.net_advance_tax_payable;
+          doc.setTextColor(netAdv > 0 ? 220 : 16, netAdv > 0 ? 38 : 185, netAdv > 0 ? 38 : 129);
+          doc.text(`Net Advance Tax Payable: Rs.${netAdv.toLocaleString('en-IN')}`, col3, startY + 17.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(71, 85, 105);
+          const taxStatusNote = (netAdv === 0)
+            ? "Status: Eligible for Sec 87A full rebate (Nil tax payable)"
+            : "Next Due: 3rd Installment due 15 Dec 2026 (75% statutory obligation)";
+          doc.text(taxStatusNote, col1, startY + 23.5);
+
+          doc.setFontSize(6.8);
+          doc.setTextColor(100, 116, 139);
+          doc.text("* Governed by Indian Income Tax Act (Section 115BAC / 208). Subject to formal IT return & AIS reconciliation.", col1, startY + 29);
+
+          // Itemized Transaction Table
+          startY += taxBoxH + 5;
+
+          const tableRows = list.map((t, idx) => {
+            const isInc = String(t.type || '').toLowerCase() === 'income';
+            const d = t.date || (t.created_at ? t.created_at.split('T')[0] : '');
+            const amt = Number(t.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+            return [
+              String(idx + 1),
+              d,
+              t.id || `TXN-${idx + 1}`,
+              t.category || 'Other',
+              t.note || (isInc ? 'Income credit' : 'Expense payment'),
+              isInc ? 'CREDIT' : 'DEBIT',
+              (isInc ? '+ Rs.' : '- Rs.') + amt
+            ];
+          });
+
+          if (!tableRows.length) {
+            tableRows.push(['-', '-', 'NO TRANSACTIONS', 'None', `No entries recorded for ${periodTitle}`, '-', 'Rs.0.00']);
+          }
+
+          doc.autoTable({
+            startY: startY,
+            head: [['#', 'Date', 'Transaction ID', 'Category', 'Description / Note', 'Type', 'Amount']],
+            body: tableRows,
+            theme: 'grid',
+            margin: { left: margin, right: margin, bottom: 18 },
+            headStyles: {
+              fillColor: [79, 70, 229],
+              textColor: [255, 255, 255],
+              fontStyle: 'bold',
+              fontSize: 8,
+              halign: 'left'
+            },
+            bodyStyles: {
+              fontSize: 7.5,
+              textColor: [30, 41, 59],
+              cellPadding: 2.2
+            },
+            alternateRowStyles: {
+              fillColor: [250, 250, 254]
+            },
+            columnStyles: {
+              0: { cellWidth: 8, halign: 'center' },
+              1: { cellWidth: 22 },
+              2: { cellWidth: 26 },
+              3: { cellWidth: 30 },
+              4: { cellWidth: 'auto' },
+              5: { cellWidth: 18, halign: 'center' },
+              6: { cellWidth: 28, halign: 'right', fontStyle: 'bold' }
+            },
+            didParseCell: function(data) {
+              if (data.section === 'body') {
+                if (data.column.index === 5) {
+                  const val = String(data.cell.raw);
+                  if (val === 'CREDIT') {
+                    data.cell.styles.textColor = [16, 185, 129];
+                    data.cell.styles.fontStyle = 'bold';
+                  } else if (val === 'DEBIT') {
+                    data.cell.styles.textColor = [239, 68, 68];
+                    data.cell.styles.fontStyle = 'bold';
+                  }
+                } else if (data.column.index === 6) {
+                  const val = String(data.cell.raw);
+                  if (val.startsWith('+')) {
+                    data.cell.styles.textColor = [16, 185, 129];
+                  } else if (val.startsWith('-')) {
+                    data.cell.styles.textColor = [239, 68, 68];
+                  }
+                }
+              }
+            },
+            didDrawPage: function(data) {
+              const totalPages = doc.internal.getNumberOfPages();
+              const pageCur = data.pageNumber;
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(7);
+              doc.setTextColor(148, 163, 184);
+
+              doc.setDrawColor(226, 232, 240);
+              doc.line(margin, 287, pageWidth - margin, 287);
+
+              doc.text("Record Vault · Confidential Personal Financial Statement · Authenticated Digital Copy", margin, 291);
+              doc.text(`Page ${pageCur} of ${totalPages}`, pageWidth - margin, 291, { align: 'right' });
+            }
+          });
+
+          doc.save(`RecordVault_Statement_${fileSuffix}.pdf`);
+          showToast('Monthly statement PDF downloaded successfully!');
+          return;
+        }
+
+        // Fallback for offline / non-CDN environments
+        fallbackPrintStatement(list, periodTitle, periodDates, profile.name, profile.email, profile.pan_number, profile.phone, profile.tax_regime, totalInflow, totalOutflow, netCashflow, tax);
+      } catch (err) {
+        console.error('PDF export failed:', err);
+        alert('Failed to generate PDF statement: ' + (err.message || 'Unknown error'));
+      } finally {
+        if (exportBtn) {
+          exportBtn.disabled = false;
+          exportBtn.innerHTML = origHtml;
+        }
+      }
+    }
+
+    function fallbackPrintStatement(list, periodTitle, periodDates, userName, userEmail, userPan, userPhone, userRegime, totalInflow, totalOutflow, netCashflow, tax) {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        alert('Please allow popups to print/export your statement.');
+        return;
+      }
+
+      const rowsHtml = list.map((t, idx) => {
+        const isInc = String(t.type || '').toLowerCase() === 'income';
+        const d = t.date || (t.created_at ? t.created_at.split('T')[0] : '');
+        const amt = Number(t.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+        return `
+          <tr style="border-bottom: 1px solid #e2e8f0; background: ${idx % 2 === 0 ? '#fff' : '#f8fafc'};">
+            <td style="padding: 8px; text-align: center;">${idx + 1}</td>
+            <td style="padding: 8px;">${d}</td>
+            <td style="padding: 8px; font-family: monospace;">${t.id || 'TXN-' + (idx+1)}</td>
+            <td style="padding: 8px;">${t.category || 'Other'}</td>
+            <td style="padding: 8px;">${t.note || (isInc ? 'Income credit' : 'Expense payment')}</td>
+            <td style="padding: 8px; text-align: center; font-weight: bold; color: ${isInc ? '#10b981' : '#ef4444'};">${isInc ? 'CREDIT' : 'DEBIT'}</td>
+            <td style="padding: 8px; text-align: right; font-weight: bold; color: ${isInc ? '#10b981' : '#ef4444'};">${isInc ? '+ ₹' : '− ₹'}${amt}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="7" style="padding: 16px; text-align: center; color: #64748b;">No transactions recorded for ${periodTitle}</td></tr>`;
+
+      const htmlParts = [
+        '<!DOCTYPE html>',
+        '<html>',
+        '<head>',
+        `  <title>Record Vault Statement - ${periodTitle}</title>`,
+        '  <style>',
+        '    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px; color: #1e293b; }',
+        '    .header { background: #4f46e5; color: #fff; padding: 16px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }',
+        '    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }',
+        '    .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; }',
+        '    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }',
+        '    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; }',
+        '    .tax-box { background: #f0f4ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 14px; margin-bottom: 16px; }',
+        '    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }',
+        '    th { background: #4f46e5; color: white; padding: 10px 8px; text-align: left; }',
+        '    @media print { body { margin: 0; } }',
+        '  </style>',
+        '<' + '/head>',
+        '<' + 'body>',
+        '  <div class="header">',
+        '    <div>',
+        '      <h2 style="margin: 0; font-size: 20px;">RECORD VAULT</h2>',
+        '      <div style="font-size: 12px; opacity: 0.9;">MONTHLY STATEMENT & STATUTORY ADVANCE TAX ASSESSMENT</div>',
+        '    </div>',
+        '    <div style="text-align: right; font-size: 11px;">',
+        `      <div>Ref: RV-${Date.now().toString(36).toUpperCase()}</div>`,
+        `      <div>Generated: ${new Date().toLocaleString('en-IN')}</div>`,
+        '    </div>',
+        '  </div>',
+        '  <div class="grid">',
+        '    <div class="box">',
+        '      <strong style="color: #4f46e5; font-size: 12px; text-transform: uppercase;">Account Holder</strong>',
+        `      <h3 style="margin: 6px 0 4px 0;">${userName}</h3>`,
+        `      <div style="font-size: 12px; color: #64748b;">Email: ${userEmail}</div>`,
+        `      <div style="font-size: 12px; color: #64748b;">PAN: ${userPan} | Phone: ${userPhone}</div>`,
+        '    </div>',
+        '    <div class="box">',
+        '      <strong style="color: #4f46e5; font-size: 12px; text-transform: uppercase;">Statement Cycle</strong>',
+        `      <h3 style="margin: 6px 0 4px 0;">${periodTitle}</h3>`,
+        `      <div style="font-size: 12px; color: #64748b;">Date Range: ${periodDates}</div>`,
+        `      <div style="font-size: 12px; color: #64748b;">Tax Regime: ${userRegime}</div>`,
+        '    </div>',
+        '  </div>',
+        '  <div class="cards">',
+        `    <div class="card"><div style="font-size: 11px; color: #64748b;">TOTAL INFLOW</div><strong style="color: #10b981;">+ ₹${totalInflow.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>`,
+        `    <div class="card"><div style="font-size: 11px; color: #64748b;">TOTAL OUTFLOW</div><strong style="color: #ef4444;">− ₹${totalOutflow.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>`,
+        `    <div class="card"><div style="font-size: 11px; color: #64748b;">NET SAVINGS</div><strong style="color: #4f46e5;">${netCashflow >= 0 ? '+ ₹' : '− ₹'}${Math.abs(netCashflow).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>`,
+        `    <div class="card"><div style="font-size: 11px; color: #64748b;">TRANSACTIONS</div><strong>${list.length}</strong></div>`,
+        '  </div>',
+        '  <div class="tax-box">',
+        '    <strong style="color: #4338ca; font-size: 12px; text-transform: uppercase;">Statutory Advance Tax Assessment (FY 2026-27)</strong>',
+        '    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; font-size: 12px;">',
+        `      <div>Gross Annual: <strong>₹${tax.gross_taxable_income.toLocaleString('en-IN')}</strong></div>`,
+        `      <div>Std Deduction: <strong>−₹${tax.standard_deduction.toLocaleString('en-IN')}</strong></div>`,
+        `      <div>Net Taxable: <strong>₹${tax.net_taxable_income.toLocaleString('en-IN')}</strong></div>`,
+        `      <div>Est. Tax + Cess: <strong>₹${tax.estimated_total_tax.toLocaleString('en-IN')}</strong></div>`,
+        `      <div>TDS Credits: <strong>−₹${tax.tds_credits_deducted.toLocaleString('en-IN')}</strong></div>`,
+        `      <div style="color: ${tax.net_advance_tax_payable > 0 ? '#dc2626' : '#10b981'};">Net Advance Tax: <strong>₹${tax.net_advance_tax_payable.toLocaleString('en-IN')}</strong></div>`,
+        `      <div style="grid-column: span 2; color: #64748b;">${tax.net_advance_tax_payable === 0 ? 'Eligible for Sec 87A full rebate (Nil tax)' : 'Next: 3rd Installment due 15 Dec 2026'}</div>`,
+        '    </div>',
+        '  </div>',
+        '  <table>',
+        '    <thead>',
+        '      <tr><th>#</th><th>Date</th><th>Transaction ID</th><th>Category</th><th>Description</th><th style="text-align: center;">Type</th><th style="text-align: right;">Amount</th></tr>',
+        '    </thead>',
+        `    <tbody>${rowsHtml}</tbody>`,
+        '  </table>',
+        '<' + '/body>',
+        '<' + '/html>'
+      ];
+      printWindow.document.write(htmlParts.join('\n'));
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => {
+        try { printWindow.print(); } catch (_) {}
+      }, 300);
+    }
+
+    // Wire up Export Statement Button
+    document.getElementById('btn-export-pdf')?.addEventListener('click', exportStatementPDF);
 
     // Initialize Month Selector & Load Default (Current Month) Transactions
     initMonthSelector();
