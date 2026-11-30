@@ -60,11 +60,15 @@ def add_transaction(data: dict):
 
 
 def get_transaction(data):
+    if not isinstance(data, dict):
+        data = data.dict() if hasattr(data, 'dict') else {}
+
     try:
         uid = data.get('uid')
+        tx_list = []
         if uid:
             cursor.execute("SELECT * FROM transactions WHERE uid=%s ORDER BY created_at DESC, date DESC;", (uid,))
-        tx_list = cursor.fetchall() or []
+            tx_list = cursor.fetchall() or []
         for r in tx_list:
             r["amount"] = float(r["amount"])
     except Exception as e:

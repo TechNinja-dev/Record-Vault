@@ -6,7 +6,7 @@ class RegisterUser(BaseModel):
     password: str
 
 class LoginUser(BaseModel):
-    user_name:str
+    user_email:str
     password:str
 
 class GoogleAuth(BaseModel):

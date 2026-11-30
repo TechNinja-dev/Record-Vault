@@ -6,7 +6,8 @@ from routes.PROFILE_Routes import profile_router
 import firebase_admin
 from config.firebase import cred
 
-app = FastAPI(title="Record Vault API")
+app = FastAPI(title="Record Vault API")  
+
 
 origins = [
     "http://localhost:5500",
